@@ -1,8 +1,11 @@
 import { motion } from "framer-motion";
 import { Product } from "@/lib/products";
 import { Button } from "@/components/ui/button";
+import { useCart } from "@/contexts/CartContext";
 
 export default function ProductCard({ product, index }: { product: Product; index: number }) {
+  const { addItem } = useCart();
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -23,7 +26,13 @@ export default function ProductCard({ product, index }: { product: Product; inde
         
         {/* Quick Add Button */}
         <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out">
-          <Button className="w-full bg-white text-black hover:bg-white/90 font-display uppercase tracking-widest text-xs h-10 rounded-none border-none">
+          <Button 
+            onClick={(e) => {
+              e.stopPropagation();
+              addItem(product);
+            }}
+            className="w-full bg-white text-black hover:bg-white/90 font-display uppercase tracking-widest text-xs h-10 rounded-none border-none"
+          >
             Quick Add — ${product.price}
           </Button>
         </div>

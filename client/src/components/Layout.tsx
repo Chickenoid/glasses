@@ -3,11 +3,13 @@ import { Link, useLocation } from "wouter";
 import { ShoppingBag, Search, Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { useCart } from "@/contexts/CartContext";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [location] = useLocation();
+  const { setIsOpen, totalItems } = useCart();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -59,9 +61,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <button className="p-2 hover:opacity-70 transition-opacity">
               <Search className="w-5 h-5" />
             </button>
-            <button className="p-2 hover:opacity-70 transition-opacity relative">
+            <button 
+              className="p-2 hover:opacity-70 transition-opacity relative"
+              onClick={() => setIsOpen(true)}
+            >
               <ShoppingBag className="w-5 h-5" />
-              <span className="absolute top-1 right-0 w-2 h-2 bg-primary rounded-full"></span>
+              {totalItems > 0 && (
+                <span className="absolute top-0 right-0 w-4 h-4 bg-primary text-primary-foreground rounded-full text-[10px] flex items-center justify-center font-mono">
+                  {totalItems}
+                </span>
+              )}
             </button>
           </div>
         </div>
