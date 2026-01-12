@@ -1,12 +1,47 @@
 import { useCart } from "@/contexts/CartContext";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Minus, Plus, X, ShoppingBag } from "lucide-react";
+import { Minus, Plus, X, ShoppingBag, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { getLoginUrl } from "@/const";
+import { toast } from "sonner";
 
 export default function CartSidebar() {
   const { items, isOpen, setIsOpen, removeItem, updateQuantity, subtotal } = useCart();
+  const { isAuthenticated } = useAuth();
+
+  const createCheckout = trpc.checkout.createSession.useMutation({
+    onSuccess: (data) => {
+      if (data.url) {
+        toast.success("Redirecting to checkout...");
+        window.open(data.url, "_blank");
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || "Failed to create checkout session");
+    },
+  });
+
+  const handleCheckout = () => {
+    if (!isAuthenticated) {
+      toast.error("Please sign in to checkout");
+      window.location.href = getLoginUrl();
+      return;
+    }
+
+    const checkoutItems = items.map((item) => ({
+      productId: String(item.id),
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      image: item.image,
+    }));
+
+    createCheckout.mutate({ items: checkoutItems });
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -96,9 +131,25 @@ export default function CartSidebar() {
             <p className="text-xs text-muted-foreground font-mono text-center">
               Shipping & taxes calculated at checkout
             </p>
-            <Button className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 rounded-none font-display uppercase tracking-widest text-sm">
-              Checkout
+            <Button 
+              onClick={handleCheckout}
+              disabled={createCheckout.isPending}
+              className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 rounded-none font-display uppercase tracking-widest text-sm"
+            >
+              {createCheckout.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                "Checkout"
+              )}
             </Button>
+            {!isAuthenticated && (
+              <p className="text-xs text-muted-foreground font-mono text-center">
+                You'll need to sign in to complete your purchase
+              </p>
+            )}
           </div>
         )}
       </SheetContent>
